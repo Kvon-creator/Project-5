@@ -55,6 +55,11 @@ var banner_title: Label
 var banner_blurb: Label
 var _banner_tween: Tween
 
+## Room 1's control hint, dismissed on the player's first input (playtest,
+## Nov 18: a tester had "no idea what the controls were" dropped in cold).
+var hint_panel: PanelContainer
+var _hint_dismissed: bool = false
+
 
 func _ready() -> void:
 	end_screen.visible = false
@@ -72,6 +77,7 @@ func _connect_sources() -> void:
 	if gm:
 		gm.room_changed.connect(set_room)
 		set_room(gm.room_index)
+		hint_panel.visible = gm.room_index == 1
 		if is_instance_valid(gm.room):
 			gm.room.wave_started.connect(set_wave)
 			gm.room.room_started.connect(func(_i: int) -> void: set_wave(-1, 0))
@@ -166,6 +172,7 @@ func _build_extras() -> void:
 	boss_box.add_child(boss_bar)
 	$Root.add_child(boss_box)
 	_build_equipment()
+	_build_hint_panel()
 
 
 func _build_equipment() -> void:
@@ -216,6 +223,67 @@ func _build_equipment() -> void:
 	banner.add_child(banner_title)
 	banner.add_child(banner_blurb)
 	$Root.add_child(banner)
+
+
+## Bottom-right, out of the play area's middle per the "nothing floats over
+## the play area" rule. Hidden by default; _connect_sources() only shows it
+## on room 1, and the player's first move/shoot/dodge/shockwave input fades
+## it out for good.
+func _build_hint_panel() -> void:
+	hint_panel = PanelContainer.new()
+	hint_panel.name = "ControlHint"
+	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint_panel.offset_left = -300
+	hint_panel.offset_top = -170
+	hint_panel.offset_right = -16
+	hint_panel.offset_bottom = -16
+	hint_panel.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0706, 0.0549, 0.102, 0.9)
+	sb.border_color = Palette.PARCHMENT
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	hint_panel.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	var title := _small_label(14, Palette.PARCHMENT)
+	title.text = "HOW TO PLAY"
+	vb.add_child(title)
+	for line in [
+		"WASD  move",
+		"Mouse  aim",
+		"Hold Click  shoot",
+		"Graze enemy shots to fill the meter",
+		"Q  Shockwave (meter full)",
+		"Space  Dodge",
+	]:
+		var lb := _small_label(12, Palette.PARCHMENT)
+		lb.text = line
+		vb.add_child(lb)
+	hint_panel.add_child(vb)
+	$Root.add_child(hint_panel)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _hint_dismissed or not hint_panel or not hint_panel.visible:
+		return
+	for action in ["move_up", "move_down", "move_left", "move_right",
+			"shoot", "dodge", "shockwave"]:
+		if event.is_action_pressed(action):
+			_dismiss_hint()
+			return
+
+
+func _dismiss_hint() -> void:
+	_hint_dismissed = true
+	var tween := create_tween()
+	tween.tween_property(hint_panel, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(func() -> void: hint_panel.visible = false)
 
 
 func _small_label(size: int, colour: Color) -> Label:
