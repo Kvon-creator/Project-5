@@ -47,7 +47,7 @@ const STEPS := [
 	["GRAZE", "Stand on the ring, just under the stream of shots. A shot that passes close without hitting you fills the GRAZE meter (bottom). Graze %d shots; getting hit costs meter." % GRAZES_NEEDED],
 	["SHOCKWAVE", "Your meter is full. Press Q: the Shockwave wipes out nearby shots, hurts foes and knocks them back. It spends the whole meter, so you will have to graze again."],
 	["THE ROOM FIGHTS TOO", "Shoot the lamp-oil barrel (two hits; the first lights its fuse) to blow up the snails beside it. Foes killed by barrels and traps give double energy. Keep away from the blast yourself."],
-	["EQUIPMENT", "Cleared rooms offer two items: walk over one to take it. Take the Blot Bomb, aim at the brute and press E to throw it."],
+	["EQUIPMENT", "Cleared rooms offer two items: walk up to them, press E and choose with 1 or 2. A single drop like this one you just walk over. Take the Blot Bomb, aim at the brute and press E to throw it."],
 	["READY", "That's everything. Leave by either side door to return to the Home Base, then take a back door into the dungeon. Nothing from training comes with you."],
 ]
 

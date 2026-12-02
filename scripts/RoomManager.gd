@@ -134,6 +134,12 @@ const FIXTURE_KINDS := {
 			"size": Vector2(34, 22), "modulate": Color(1, 1, 1, 1)},
 }
 
+## Traces the floor polygon so the wall boundary reads as a wall rather than
+## a vague edge of the painting (feedback: "make it clearer that they're
+## walls"). Created on demand, like `fixtures`, so Room.tscn needs no change;
+## redrawn in _apply_geometry() whenever a layout's floor_polygon changes.
+var _wall_outline: Line2D
+
 ## Enemy Adaptation reads this mesh: the floor outline minus every piece of
 ## cover and every barrel, grown by the enemy radius. Rebaked whenever an
 ## object breaks or blows up, so a cleared lane opens for the enemies too.
@@ -212,6 +218,13 @@ func _ready() -> void:
 	features.name = "Features"
 	add_child(features)
 	move_child(features, fixtures.get_index())   # drawn under the fixtures
+	_wall_outline = Line2D.new()
+	_wall_outline.name = "WallOutline"
+	_wall_outline.width = 3.0
+	_wall_outline.default_color = Color(Palette.GILT, 0.55)
+	_wall_outline.z_index = 1
+	_wall_outline.joint_mode = Line2D.LINE_JOINT_ROUND
+	add_child(_wall_outline)
 	_refresh_door_visuals()
 	if layout_index < 0 and RoomLayouts.count() > 0:
 		# Something to look at before the run starts. Not marked used, or
@@ -253,6 +266,7 @@ func _apply_geometry(g: Dictionary) -> void:
 		if shape:
 			shape.polygon = pts
 		_floor_polygon = pts
+		_redraw_wall_outline()
 	if g.has("floor_centre"):
 		set_meta("floor_centre", Vector2(g["floor_centre"][0], g["floor_centre"][1]))
 	if g.has("doors"):
@@ -364,6 +378,19 @@ func _inside_geyser(p: Vector2, margin: float) -> bool:
 			if d.length() <= InkGeyser.RADIUS_PX + margin:
 				return true
 	return false
+
+
+## A thin gold line traced exactly on the collision boundary, so the floor-
+## to-wall edge reads as a wall rather than just wherever the painting fades.
+func _redraw_wall_outline() -> void:
+	if not is_instance_valid(_wall_outline):
+		return
+	if _floor_polygon.size() < 3:
+		_wall_outline.points = PackedVector2Array()
+		return
+	var closed := PackedVector2Array(_floor_polygon)
+	closed.append(_floor_polygon[0])
+	_wall_outline.points = closed
 
 
 ## Make `parent` hold exactly one Marker2D per entry, named prefix+key.

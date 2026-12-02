@@ -104,6 +104,7 @@ func _on_area_entered(area: Area2D) -> void:
 		return
 	_hit[id] = true
 	_strike(e)
+	ImpactFX.burst(get_tree().current_scene, global_position, Palette.PLAYER_SHOT)
 	if pierce > 0:
 		pierce -= 1
 		return
@@ -119,6 +120,7 @@ func _on_body_entered(body: Node2D) -> void:
 		(body as EnvObject).take_hit("player")
 	elif bounces > 0:
 		return   # the ray in _physics_process handles the bounce
+	ImpactFX.burst(get_tree().current_scene, global_position, Palette.PLAYER_SHOT)
 	_spent = true
 	queue_free()
 

@@ -63,12 +63,18 @@ var guide_title: Label
 var guide_body: Label
 var guide_step: Label
 
+## Room 1's control hint, dismissed on the player's first input (playtest,
+## Nov 18: a tester had "no idea what the controls were" dropped in cold).
+var hint_panel: PanelContainer
+var _hint_dismissed: bool = false
+
 
 func _ready() -> void:
 	end_screen.visible = false
 	boost_bar.visible = false
 	shockwave_hint.visible = false
 	end_button.pressed.connect(_on_restart_pressed)
+	_restyle_bars()
 	_build_extras()
 	_connect_sources.call_deferred()
 
@@ -80,10 +86,15 @@ func _connect_sources() -> void:
 	if gm:
 		gm.room_changed.connect(set_room)
 		set_room(gm.room_index)
+		hint_panel.visible = gm.room_index == 1
 		if is_instance_valid(gm.room):
 			gm.room.wave_started.connect(set_wave)
 			gm.room.room_started.connect(func(_i: int) -> void: set_wave(-1, 0))
 			gm.room.boss_spawned.connect(show_boss)
+			# Mechanic feedback (playtest backlog): clearing a room had no tell
+			# beyond the doors unlocking.
+			gm.room.room_cleared.connect(func(_i: int) -> void:
+					_show_banner_text("ROOM CLEARED", "", Palette.PARCHMENT))
 
 		if is_instance_valid(gm.player):
 			gm.player.hp_changed.connect(set_hp)
@@ -168,6 +179,8 @@ func _build_extras() -> void:
 	fill.bg_color = Palette.BLOOD_RUST
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.07, 0.05, 0.1, 0.85)
+	bg.border_color = Palette.GILT
+	bg.set_border_width_all(2)
 	boss_bar.add_theme_stylebox_override("fill", fill)
 	boss_bar.add_theme_stylebox_override("background", bg)
 	boss_box.add_child(boss_label)
@@ -175,6 +188,7 @@ func _build_extras() -> void:
 	$Root.add_child(boss_box)
 	_build_equipment()
 	_build_guide()
+	_build_hint_panel()
 
 
 func _build_equipment() -> void:
@@ -286,6 +300,67 @@ func tick_guide() -> void:
 	t.tween_property(guide, "modulate", Color.WHITE, 0.3)
 
 
+## Bottom-right, out of the play area's middle per the "nothing floats over
+## the play area" rule. Hidden by default; _connect_sources() only shows it
+## on room 1, and the player's first move/shoot/dodge/shockwave input fades
+## it out for good.
+func _build_hint_panel() -> void:
+	hint_panel = PanelContainer.new()
+	hint_panel.name = "ControlHint"
+	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint_panel.offset_left = -300
+	hint_panel.offset_top = -170
+	hint_panel.offset_right = -16
+	hint_panel.offset_bottom = -16
+	hint_panel.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0706, 0.0549, 0.102, 0.9)
+	sb.border_color = Palette.PARCHMENT
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	hint_panel.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	var title := _small_label(14, Palette.PARCHMENT)
+	title.text = "HOW TO PLAY"
+	vb.add_child(title)
+	for line in [
+		"WASD  move",
+		"Mouse  aim",
+		"Hold Click  shoot",
+		"Graze enemy shots to fill the meter",
+		"Q  Shockwave (meter full)",
+		"Space  Dodge",
+	]:
+		var lb := _small_label(12, Palette.PARCHMENT)
+		lb.text = line
+		vb.add_child(lb)
+	hint_panel.add_child(vb)
+	$Root.add_child(hint_panel)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _hint_dismissed or not hint_panel or not hint_panel.visible:
+		return
+	for action in ["move_up", "move_down", "move_left", "move_right",
+			"shoot", "dodge", "shockwave"]:
+		if event.is_action_pressed(action):
+			_dismiss_hint()
+			return
+
+
+func _dismiss_hint() -> void:
+	_hint_dismissed = true
+	var tween := create_tween()
+	tween.tween_property(hint_panel, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(func() -> void: hint_panel.visible = false)
+
+
 func _small_label(size: int, colour: Color) -> Label:
 	var l := Label.new()
 	l.add_theme_color_override("font_color", colour)
@@ -354,10 +429,17 @@ func _key_for(id: String) -> String:
 
 
 func _show_banner(id: String) -> void:
-	banner_title.text = Items.display_name(id).to_upper()
-	banner_title.add_theme_color_override("font_color",
-			Items.kind_colour(id).lerp(Palette.PARCHMENT, 0.35))
-	banner_blurb.text = str(Items.info(id).get("blurb", ""))
+	_show_banner_text(Items.display_name(id), str(Items.info(id).get("blurb", "")),
+			Items.kind_colour(id))
+
+
+## Same banner nodes as _show_banner(id), for callers with literal text
+## instead of an item id (e.g. the Combat Rewards power-up, which isn't one
+## of Items.ALL).
+func _show_banner_text(title: String, blurb: String, colour: Color) -> void:
+	banner_title.text = title.to_upper()
+	banner_title.add_theme_color_override("font_color", colour.lerp(Palette.PARCHMENT, 0.35))
+	banner_blurb.text = blurb
 	# Under the guide panel when it is up (the Training Hall), not over it.
 	banner.offset_top = guide.get_combined_minimum_size().y + 24 if guide.visible else 64
 	if _banner_tween:
@@ -437,6 +519,7 @@ func _on_meter_not_full() -> void:
 
 func _on_boost_started(_duration: float) -> void:
 	boost_bar.visible = true
+	_show_banner_text(CombatRewards.POWERUP_NAME, CombatRewards.POWERUP_BLURB, Palette.NIB_TEAL)
 
 
 func _on_boost_ended() -> void:
@@ -479,3 +562,22 @@ func _on_restart_pressed() -> void:
 func _bar_fill(bar: ProgressBar) -> StyleBoxFlat:
 	var sb := bar.get_theme_stylebox("fill")
 	return sb as StyleBoxFlat
+
+
+## HUD backlog item: "the orange health bar and yellow graze meter look
+## generic... use antique gold borders, parchment-coloured text and dark
+## backgrounds". The dark background and parchment label text were already
+## there (HUD.tscn's font colours); the one thing missing was a border - the
+## scene's shared background stylebox had border_color set equal to its own
+## bg_color, so it was invisible. This overrides just the border, at runtime,
+## rather than hand-editing the .tscn (no Godot binary here to validate a
+## scene-file edit). Bar fill colours are untouched - they're read by
+## _bar_fill() and still carry the HP/meter logic's own colour shifts.
+func _restyle_bars() -> void:
+	var framed_bg := StyleBoxFlat.new()
+	framed_bg.bg_color = Color(0.070588, 0.054902, 0.101961, 0.85)
+	framed_bg.border_color = Palette.GILT
+	framed_bg.set_border_width_all(2)
+	framed_bg.set_corner_radius_all(2)
+	for bar in [hp_bar, meter_bar, boost_bar]:
+		bar.add_theme_stylebox_override("background", framed_bg)

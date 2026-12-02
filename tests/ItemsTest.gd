@@ -154,11 +154,37 @@ func _room_clear_choice() -> void:
 			and _room._is_open_floor(a.global_position, 8.0) and _room._is_open_floor(b.global_position, 8.0))
 	var a_id := a.item_id
 	var b_id := b.item_id
+	var lives_before := _player.loadout.extra_lives
+	var owns := func(id: String) -> bool:
+		return _player.loadout.has(id) or (id == "phoenix_seal" and _player.loadout.extra_lives > lives_before)
 	_player.global_position = a.global_position
 	await _frames(6)
-	_check("walking over one takes it", _player.loadout.has(a_id) or a_id == "phoenix_seal" and _player.loadout.extra_lives == 1, a_id)
+	_check("walking over a choice does not take it", not owns.call(a_id) and not a.is_taken(), a_id)
+	# The prompt and menu run on render frames, not physics ones (several
+	# physics ticks can pass in one render frame at this time scale).
+	for i in 3:
+		await get_tree().process_frame
+	var prompt := _gm.loot.get("_prompt") as Control
+	_check("standing by the pair shows the E prompt", prompt != null and prompt.visible)
+	var press := InputEventAction.new()
+	press.action = "ability"
+	press.pressed = true
+	Input.parse_input_event(press)
+	for i in 3:
+		await get_tree().process_frame
+	_check("E opens the choice menu", _gm.loot.get("_menu_open") == true)
+	var one := InputEventKey.new()
+	one.keycode = KEY_1
+	one.pressed = true
+	Input.parse_input_event(one)
+	for i in 3:
+		await get_tree().process_frame
+	var first := a_id if owns.call(a_id) else b_id
+	var other := b if first == a_id else a
+	var other_id := b_id if first == a_id else a_id
+	_check("1 takes the first item", owns.call(first), first)
 	await _seconds(0.5)
-	_check("the other one crumbles away", not is_instance_valid(b) and not _player.loadout.has(b_id))
+	_check("the other one crumbles away", not is_instance_valid(other) and not _player.loadout.has(other_id))
 	_check("no more choices from the same room", get_tree().get_nodes_in_group("item_pickup").is_empty())
 	var hp := _player.hp
 	_gm.loot._on_room_cleared(RoomManager.BOSS_ROOM)

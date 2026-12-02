@@ -1,13 +1,15 @@
 class_name ItemPickup
 extends Area2D
-## An item on the floor. Walk over it to take it. NOT IN THE GDD.
+## An item on the floor. NOT IN THE GDD.
+##
+## A solo drop (group_id == 0: a heart, an elite's drop) is taken by walking
+## over it. A room-clear choice (group_id != 0) is NOT taken by walking onto
+## it - LootDrops.gd shows a "press E" prompt once you're close to the pair,
+## then a readable menu bound to the 1/2 keys, so you can read what each one
+## does before committing (taking one crumbles the other).
 ##
 ## Built entirely in code, so there is no scene for pipeline/make_scenes.py
 ## to regenerate over. Make one with ItemPickup.make(id).
-##
-## Pickups offered together (the room-clear choice) share a `group_id`:
-## taking one makes the others crumble, the way a room in Hades offers one
-## boon from several.
 
 signal taken(id: String)
 
@@ -81,9 +83,20 @@ func _ready() -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if _taken or not (body is Player) or (body as Player).is_dead:
+	if group_id != 0:
+		return   # a choice pair is taken via LootDrops' E + 1/2 prompt, not by touch
+	if not (body is Player) or (body as Player).is_dead:
 		return
-	var loadout := (body as Player).loadout
+	take(body as Player)
+
+
+## Grants the item and, if this is one of a room-clear pair, crumbles the
+## other. Called either by walking onto a solo drop (_on_body_entered above)
+## or by LootDrops' E + 1/2 choice prompt.
+func take(player: Player) -> void:
+	if _taken or player == null or player.is_dead:
+		return
+	var loadout := player.loadout
 	if loadout == null:
 		return
 	_taken = true
@@ -94,6 +107,10 @@ func _on_body_entered(body: Node2D) -> void:
 			if other != self and other is ItemPickup and (other as ItemPickup).group_id == group_id:
 				(other as ItemPickup).crumble()
 	_play_collect()
+
+
+func is_taken() -> bool:
+	return _taken
 
 
 ## Taken away without being picked: the other half of a choice.
