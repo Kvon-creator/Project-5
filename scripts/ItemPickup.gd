@@ -32,6 +32,11 @@ func _ready() -> void:
 	add_to_group("item_pickup")
 	collision_layer = 0
 	collision_mask = 1          # the player
+	# input_pickable alone does nothing: mouse_entered/exited never fire on
+	# ANY CollisionObject2D unless the viewport itself opts in. Nothing in
+	# the project turned this on, so the hover tooltip below was silently
+	# dead. Idempotent and cheap, so setting it per-pickup is harmless.
+	get_viewport().physics_object_picking = true
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 18.0
