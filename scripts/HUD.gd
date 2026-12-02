@@ -281,10 +281,17 @@ func _on_cooldown(id: String, remaining: float, _total: float) -> void:
 
 
 func _show_banner(id: String) -> void:
-	banner_title.text = Items.display_name(id).to_upper()
-	banner_title.add_theme_color_override("font_color",
-			Items.kind_colour(id).lerp(Palette.PARCHMENT, 0.35))
-	banner_blurb.text = str(Items.info(id).get("blurb", ""))
+	_show_banner_text(Items.display_name(id), str(Items.info(id).get("blurb", "")),
+			Items.kind_colour(id))
+
+
+## Same banner nodes as _show_banner(id), for callers with literal text
+## instead of an item id (e.g. the Combat Rewards power-up, which isn't one
+## of Items.ALL).
+func _show_banner_text(title: String, blurb: String, colour: Color) -> void:
+	banner_title.text = title.to_upper()
+	banner_title.add_theme_color_override("font_color", colour.lerp(Palette.PARCHMENT, 0.35))
+	banner_blurb.text = blurb
 	if _banner_tween:
 		_banner_tween.kill()
 	banner.modulate.a = 1.0
@@ -352,6 +359,7 @@ func _on_meter_not_full() -> void:
 
 func _on_boost_started(_duration: float) -> void:
 	boost_bar.visible = true
+	_show_banner_text(CombatRewards.POWERUP_NAME, CombatRewards.POWERUP_BLURB, Palette.NIB_TEAL)
 
 
 func _on_boost_ended() -> void:

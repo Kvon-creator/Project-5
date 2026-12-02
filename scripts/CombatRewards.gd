@@ -39,6 +39,10 @@ const KILLS_PER_POWERUP: int = 5
 const POWERUP_DAMAGE_BONUS: float = 0.20
 const POWERUP_DURATION: float = 10.0
 
+## Shown on pickup, so the "blue orb" is never a mystery (playtest, Nov 18).
+const POWERUP_NAME: String = "Luminous Pigment Shell"
+const POWERUP_BLURB: String = "+20% weapon damage for 10s"
+
 # --------------------------------------------------------------------------
 # Signals
 # --------------------------------------------------------------------------
