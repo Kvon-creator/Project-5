@@ -39,6 +39,10 @@ const KILLS_PER_POWERUP: int = 5
 const POWERUP_DAMAGE_BONUS: float = 0.20
 const POWERUP_DURATION: float = 10.0
 
+## Shown on pickup, so the "blue orb" is never a mystery (playtest, Nov 18).
+const POWERUP_NAME: String = "Luminous Pigment Shell"
+const POWERUP_BLURB: String = "+20% weapon damage for 10s"
+
 # --------------------------------------------------------------------------
 # Signals
 # --------------------------------------------------------------------------
@@ -100,6 +104,12 @@ func register_kill(enemy_type: String, killed_by: String,
 		energy *= ENVIRONMENTAL_ENERGY_MULTIPLIER
 
 	energy_awarded.emit(energy, environmental)
+
+	# Mechanic feedback (playtest, Nov 18): a reward was invisible before this -
+	# show exactly what was just earned, at the spot it was earned.
+	if is_inside_tree():
+		var label := "+%d%s" % [energy, "  DOUBLE REWARD" if environmental else ""]
+		FloatingText.spawn(get_tree().current_scene, at, label, Palette.GRAZE_GOLD)
 
 	# PREVIEW(Jarman): "Combat Rewards adds kill energy to Daryl's Graze
 	# Meter, a second way to charge Shockwave." add_meter caps at 100.

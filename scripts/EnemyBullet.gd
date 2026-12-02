@@ -62,9 +62,11 @@ func _ready() -> void:
 	# whole node to the heading gives every direction from one frame.
 	rotation = direction.angle() + PI * 0.5
 	# Belt and braces on the palette rule: whatever the scene file says, an
-	# enemy bullet leaves here Hostile Magenta.
-	sprite.modulate = Palette.ENEMY_BULLET
+	# enemy bullet leaves here Hostile Magenta - lightened a touch so it reads
+	# against a dark floor (playtest feedback: bullets were hard to track).
+	sprite.modulate = Palette.ENEMY_BULLET.lightened(0.2)
 	z_index = 4
+	_add_trail()
 	# Hits the player's SpriteHitbox (the rectangle around the knight's
 	# sprite), plus cover and walls as bodies. Not the player's body: that is
 	# only the small circle at his feet.
@@ -72,6 +74,23 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 	area_exited.connect(_on_area_exited)
 	get_tree().create_timer(LIFETIME_SECONDS).timeout.connect(queue_free)
+
+
+## A short fading streak back along the bullet's fixed heading. Direction
+## never changes after spawn (no homing, no bounce), so a static local-space
+## line reads as motion with zero per-frame cost.
+func _add_trail() -> void:
+	var trail := Line2D.new()
+	trail.width = 3.0
+	trail.z_index = -1   ## behind the sprite, in front of the floor
+	var grad := Gradient.new()
+	var c := sprite.modulate
+	grad.set_color(0, Color(c.r, c.g, c.b, 0.45))
+	grad.set_color(1, Color(c.r, c.g, c.b, 0.0))
+	trail.gradient = grad
+	trail.add_point(Vector2.ZERO)
+	trail.add_point(Vector2(0.0, 14.0))
+	add_child(trail)
 
 
 func _physics_process(delta: float) -> void:
@@ -103,6 +122,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if body is EnvObject:
 		# GDD: cover "breaks after 5 hits from any source".
 		(body as EnvObject).take_hit("enemy")
+	ImpactFX.burst(get_tree().current_scene, global_position, Palette.ENEMY_BULLET)
 	queue_free()
 
 
@@ -132,6 +152,7 @@ func _hit_player(player: Player) -> void:
 	# PREVIEW(Jarman). Player.take_damage already handles the -25 meter
 	# penalty via its took_damage signal.
 	player.take_damage(DAMAGE)
+	ImpactFX.burst(get_tree().current_scene, global_position, Palette.ENEMY_BULLET)
 	queue_free()
 
 

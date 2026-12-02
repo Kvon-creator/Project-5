@@ -96,6 +96,18 @@ const BOSS_SPEED_BY_PHASE: Array[float] = [40.0, 50.0, 65.0]
 const KNOCKBACK_SPEED_PX_PER_SECOND: float = 500.0
 const ENEMY_BULLET_SCENE: PackedScene = preload("res://scenes/EnemyBullet.tscn")
 
+## Visibility pass (playtest feedback: enemies blend into the dark floor).
+## A shared ShaderMaterial so every enemy pays for one shader, not one each.
+const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
+static var _outline_material: ShaderMaterial
+## While CombatRewards' damage boost is active, ranged enemies hold a wider
+## stand-off and recalculate faster (see current_ranged_band() /
+## current_path_recalc_interval()) - a real behaviour change the GDD's
+## cross-link asks for, but with no visual tell. This tints them so the
+## change actually reads on screen.
+const BOOSTED_TINT := Color(1.05, 0.92, 1.3, 1.0)
+const NORMAL_TINT := Color(1.08, 1.08, 1.08, 1.0)   ## subtle brighten, not pure white
+
 # --------------------------------------------------------------------------
 # Signals
 # --------------------------------------------------------------------------
@@ -124,6 +136,10 @@ var killed_by: String = "player"
 var facing: Vector2 = Vector2(1, 1).normalized()
 var _path_timer: float = 0.0
 var _is_dying: bool = false
+
+## The sprite's resting tint. _flash() always eases back to this rather than
+## a hardcoded white, so the boosted-enemy tint survives taking a hit.
+var _base_modulate: Color = NORMAL_TINT
 
 ## PREVIEW(Jarman) state.
 var _target: Vector2 = Vector2.INF   ## where the current "path" is headed
@@ -200,6 +216,19 @@ func _ready() -> void:
 	# circle at the feet that walks into walls and onto traps.
 	SpriteHitbox.attach(self, sprite, SpriteHitbox.ENEMY_LAYER)
 	hp_changed.emit(hp, max_hp)
+
+	if _outline_material == null:
+		_outline_material = ShaderMaterial.new()
+		_outline_material.shader = OUTLINE_SHADER
+		_outline_material.set_shader_parameter("outline_color", Palette.INK_BLACK)
+	sprite.material = _outline_material
+	_base_modulate = NORMAL_TINT
+	sprite.modulate = _base_modulate
+	if is_ranged:
+		CombatRewards.boost_started.connect(_on_player_boost_started)
+		CombatRewards.boost_ended.connect(_on_player_boost_ended)
+		if CombatRewards.is_boosted:
+			_on_player_boost_started(0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -659,16 +688,58 @@ func die() -> void:
 func _flash(colour: Color, duration: float = 0.10) -> void:
 	var tween := create_tween()
 	tween.tween_property(sprite, "modulate", colour, duration * 0.3)
-	tween.tween_property(sprite, "modulate", Color.WHITE, duration * 0.7)
+	tween.tween_property(sprite, "modulate", _base_modulate, duration * 0.7)
+
+
+## Ranged-only: the GDD's cross-link ("while the damage boost is active,
+## ranged enemies back off further and recalculate faster") had no visual
+## tell, so a player could never actually see it happening.
+func _on_player_boost_started(_duration: float) -> void:
+	_base_modulate = BOOSTED_TINT
+	sprite.modulate = _base_modulate
+
+
+func _on_player_boost_ended() -> void:
+	_base_modulate = NORMAL_TINT
+	sprite.modulate = _base_modulate
 
 
 func _play_death() -> void:
+	_spawn_ink_splatter()
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(sprite, "modulate", Palette.BLOOD_RUST, 0.12)
 	tween.tween_property(sprite, "modulate:a", 0.0, 0.35)
 	tween.tween_property(self, "scale", scale * 1.15, 0.35)
 	tween.chain().tween_callback(queue_free)
+
+
+## A handful of small irregular ink blots, same Line2D+Tween technique as
+## GrazeMeter's spark and ImpactFX's burst - no particle systems.
+func _spawn_ink_splatter() -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	for i in 5:
+		var blot := Polygon2D.new()
+		blot.color = Palette.INK_BLACK if i % 2 == 0 else Palette.BLOOD_RUST
+		blot.z_index = 3
+		var pts := PackedVector2Array()
+		var r := randf_range(3.0, 6.0)
+		var n := 7
+		for p in n:
+			var a := TAU * float(p) / float(n)
+			var jitter := randf_range(0.7, 1.3)
+			pts.append(Vector2(cos(a), sin(a)) * r * jitter)
+		blot.polygon = pts
+		parent.add_child(blot)
+		blot.global_position = global_position + Vector2(randf_range(-10.0, 10.0),
+				randf_range(-6.0, 6.0))
+		var tween := blot.create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(blot, "scale", blot.scale * 1.3, 0.4)
+		tween.tween_property(blot, "modulate:a", 0.0, 0.4).set_delay(0.15)
+		tween.chain().tween_callback(blot.queue_free)
 
 
 # --------------------------------------------------------------------------
