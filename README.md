@@ -36,10 +36,22 @@ what, how to read a stub, and the decisions made along the way.
 Open `project.godot` in **Godot 4.4 or newer** (tested on 4.7.2).
 `scenes/Main.tscn` is the main scene.
 
+The game opens in the **Home Base** *(not in the GDD)*, a safe room
+outside the run: walk through either back door to enter the dungeon, or a
+side door for the **Training Hall**, an 8-step tutorial (move, fire, dodge,
+graze, Shockwave, barrels, items) played with the real mechanics against
+practice foes that never fight back. You cannot die in the hall and can
+leave by its side doors at any time; leaving reloads the base, so nothing
+from training comes with you. Losing or winning a run also returns you to
+the base. (`scripts/Training.gd`; `GameManager.start_in` picks where Main
+starts, and the test harnesses set it to `"run"`.)
+
 WASD to move, mouse to aim, hold left-click to fire, Q for the Shockwave
 once the graze meter is full. Clear the waves, walk up to a door, repeat;
 room 7 is the Elite Court, room 8 is the Ink Scribe. SPACE dodges (see
-below); E throws a bomb once you have found it.
+below). Once you have found them: E throws a bomb, R stills time, F plants
+a Sentinel Quill, and holding then releasing right-click looses the Quill
+Lance.
 
 **Dodge and hitboxes** *(not in the GDD; proposed numbers in
 `scripts/Dodge.gd`)*. SPACE dodges 110 px along your movement (or your aim
@@ -73,6 +85,22 @@ unchanged and comes on top.
 | Storm Quill | attack | hits arc to a foe within 140 px for half damage |
 | Quickened Hand | attack | +35% fire rate |
 | Leaden Nib | attack | +50% damage and knockback, -20% fire rate |
+| Stilled Hourglass | ability | R: foes and their shots run at 30% for 3 s; grazes pay double; 15 s cooldown |
+| Quill Lance | ability | hold right-click 0.9 s, release: a lance (20-60 damage) through every foe and enemy shot in line, stops at walls; 3 s cooldown. You walk at 60% while drawing it |
+| Sentinel Quill | ability | F: a quill turret at the cursor, 6 damage every 0.3 s for 7 s; 14 s cooldown |
+| Spilled Inkwell | ability | each dodge leaves a pool for 3 s: foes in it move at 45% and take 4 every 0.5 s |
+| Echoing Margin | ability | every graze fires a seeking dart (8 damage) at a foe |
+| Vengeful Vellum | ability | when hit: enemy shots within 90 px vanish and 12 shots (8 damage) burst out |
+| Reflecting Psalm | ability | the Shockwave turns every shot it erases into a seeking shot of yours (10 damage) |
+| Spatter Ink | attack | foes you kill burst into 6 droplets (6 damage) |
+| Crescendo Nib | attack | holding fire ramps fire rate up to +70% over 2 s |
+
+The second set (from Stilled Hourglass down) is built to feed the core
+loop rather than sit beside it: three of them pay out on a graze, a dodge or
+a Shockwave, and the Quill Lance makes you stand in the fire to charge it.
+The game-wide slow is one static, `TimeInk.enemy_scale`, which `Enemy.gd`
+and `EnemyBullet.gd` multiply their delta by. Tests:
+`tests/AbilitiesTest.tscn`.
 
 The mechanics come from the genre: Isaac's tear effects, Gungeon's dodge
 roll and extra lives, Hades' chain lightning and dash. The icons are
@@ -80,6 +108,34 @@ game-icons.net glyphs (CC BY 3.0, see [`CREDITS.md`](CREDITS.md)), set
 into painted medallions by `pipeline/item_icons.py`. The medallion's shape
 tells you the kind of item: a round seal is a life or heal, a diamond is an
 ability, a hexagon changes your shots.
+
+**Rooms and obstacles** *(the GDD asks for 10 layouts; there are now 16,
+and the obstacles below are not in the GDD)*. Six more layouts are graded,
+mirrored versions of the two painted references, made the same way as rooms
+4-10 (`pipeline/cutout_refs.py --rooms room_11 ...`). Each has its own
+arrangement in `layouts.json`:
+
+| Room | Look | Layout |
+|---|---|---|
+| Flooded Cellar | cold slate | five ink pools across the floor, two tome pillars |
+| Candle Vault | hot amber, mirrored | two rows of great candles form a nave, a vent erupts down the middle |
+| Binding Room | sepia | two chevrons of tomes, a pool at the back, vents in both front corners |
+| Sunken Rotunda | the round arena, cool | its two upper ink stains are live vents, the lower two are pools; three pillars |
+| Ash Archive | ember | burnt stacks scattered about, two vents and a pool |
+| Drying Room | pale, mirrored | a cross of tomes around a pool, candles at the back |
+
+A layout can list three new kinds of obstacle:
+
+- `"fixtures": [[x, y, kind]]`: the kind is `tome` (as before), `stack` (a
+  tall pillar of two stacks) or `candle` (a great guttering candle, cut out
+  of the painted reference by `pipeline/obstacle_props.py`). All stop feet
+  and bullets.
+- `"ink_pools": [[x, y, radius]]`: anyone wading through, knight or enemy,
+  moves at 55%. Bullets fly over (`scripts/InkPuddle.gd`).
+- `"geysers": [[x, y]]`: a vent that erupts every 4.5 s after a 1 s Blood
+  Rust warning: 15 damage to the knight (a dodge's i-frames cover it), 30 to
+  enemies as a **trap** kill, so luring a crowd onto one pays double energy
+  (`scripts/InkGeyser.gd`).
 
 **The boss.** 1,200 HP, three phases by health:
 
@@ -101,12 +157,17 @@ godot --headless --path . res://tests/MechanicsTest.tscn      # grazing + Shockw
 godot --headless --path . res://tests/KvonMechanicsTest.tscn  # rooms + environment (K'von)
 godot --headless --path . res://tests/ItemsTest.tscn       # item checks
 godot --headless --path . res://tests/DodgeTest.tscn       # dodge, i-frames, hitboxes
+godot --headless --path . res://tests/AbilitiesTest.tscn   # new abilities, pools, vents, fixtures
+godot --headless --path . res://tests/HomeBaseTest.tscn    # base, the whole tutorial, into room 1
 godot --path . res://tests/Screenshot.tscn         # saves build/shots/*.png
 ```
 
 `KvonMechanicsTest` plays a whole 8-room run and then sets up each barrel, cover
 and trap case, printing PASS or FAIL per GDD rule for Environmental Combat
 and Room-Based Combat; it exits non-zero if any rule fails.
+
+`godot --path . res://tests/NewRoomsShots.tscn` does the same for the six
+new rooms, saving `build/shots/new_room_NN.png`.
 
 The last one opens a window for a few seconds, drives the knight with fake
 input, and saves frames you can hold up against `docs/reference/`.

@@ -70,6 +70,9 @@ const PLAYER_BULLET_SCENE: PackedScene = preload("res://scenes/PlayerBullet.tscn
 const HIT_INVULNERABLE_SECONDS: float = 0.4
 var _shot_cooldown: float = 0.0
 var _hit_timer: float = 0.0
+## Ink underfoot (InkPuddle.gd room pools) slows the walk, not the dodge.
+var _slow_timer: float = 0.0
+var _slow_factor: float = 1.0
 
 ## Equipment picked up this run (Items.gd / Loadout.gd - not in the GDD).
 ## Built in _ready rather than in Player.tscn, which is generated.
@@ -106,6 +109,7 @@ var _current_direction: String = "SE"
 
 
 func _ready() -> void:
+	add_to_group("player")
 	loadout = Loadout.new()
 	loadout.name = "Loadout"
 	add_child(loadout)
@@ -133,7 +137,8 @@ func _physics_process(delta: float) -> void:
 	# PREVIEW(Daryl): movement. Input.get_vector already normalises
 	# diagonals, so the GDD's 220 px/s holds in every direction.
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = input * MOVE_SPEED
+	_slow_timer = maxf(0.0, _slow_timer - delta)
+	velocity = input * MOVE_SPEED * move_scale()
 	if dodge and dodge.is_dodging():
 		velocity = dodge.velocity()
 	move_and_slide()
@@ -268,6 +273,22 @@ func take_damage(amount: int) -> void:
 			_flash(Palette.EMBER, 0.5)
 			return
 		died.emit()
+
+
+## Wade at `factor` of full speed for `seconds`. The strongest slow wins.
+func apply_slow(factor: float, seconds: float) -> void:
+	if _slow_timer <= 0.0 or factor < _slow_factor:
+		_slow_factor = factor
+	_slow_timer = maxf(_slow_timer, seconds)
+
+
+## What the walking speed is multiplied by: ink underfoot, and drawing back
+## the Quill Lance.
+func move_scale() -> float:
+	var s := _slow_factor if _slow_timer > 0.0 else 1.0
+	if loadout and loadout.is_charging_lance():
+		s *= Items.LANCE_CHARGE_MOVE_SCALE
+	return s
 
 
 ## True during a dodge's i-frames. Nothing hurts him, and enemy bullets pass

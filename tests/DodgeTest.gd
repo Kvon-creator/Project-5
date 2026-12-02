@@ -16,6 +16,7 @@ var _c: Vector2
 
 
 func _ready() -> void:
+	GameManager.start_in = "run"   # straight into room 1, past the Home Base
 	add_child(load("res://scenes/Main.tscn").instantiate())
 	_gm = GameManager.instance
 	_room = _gm.room

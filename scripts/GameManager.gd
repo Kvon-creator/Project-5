@@ -31,6 +31,24 @@ signal run_lost
 
 static var instance: GameManager
 
+## Where Main.tscn starts (NOT IN THE GDD, which starts at room 1):
+##   "base"      the Home Base, outside the run - the game's default
+##   "training"  the Training Hall (the tutorial)
+##   "run"       room 1, straight in - what the test harnesses use
+## A static, so it survives the scene reload that every return to the base
+## uses to wipe the slate clean (nothing from training or from a lost run
+## comes back with the knight).
+static var start_in: String = "base"
+## Which door of the Home Base to stand by on arrival ("" for the middle).
+static var arrive_by: String = ""
+
+## Which room outside the run the knight is in: "base", "training", or ""
+## while a run is on.
+var hub: String = ""
+var training: Training
+
+signal hub_entered(kind: String)
+
 var room_index: int = 1
 var is_run_over: bool = false
 
@@ -62,21 +80,85 @@ func _ready() -> void:
 		player.died.connect(_on_player_died)
 	if room:
 		room.room_cleared.connect(_on_room_cleared)
-		room.door_crossed.connect(_advance_room)
+		room.door_crossed.connect(_on_door_crossed)
 	loot = LootDrops.new()
 	loot.name = "LootDrops"
 	add_child(loot)
 	loot.setup(room, player)
 
-	start_run()
+	var where := start_in
+	start_in = "base"   # whatever happens next, a reload comes back to the base
+	match where:
+		"run":
+			start_run()
+		"training":
+			enter_training()
+		_:
+			enter_base(arrive_by)
+	arrive_by = ""
+
+
+## The Home Base: no enemies, every door open. The back doors start a run;
+## the side doors lead to the Training Hall.
+func enter_base(near_door: String = "") -> void:
+	is_run_over = false
+	room_index = 0
+	hub = "base"
+	CombatRewards.reset_for_new_run()
+	TimeInk.reset()
+	room.start_hub("base", near_door)
+	player.global_position = room.entry_point
+	room_changed.emit(room_index)
+	hub_entered.emit(hub)
+
+
+## The Training Hall. The tutorial runs as a child of this node.
+func enter_training() -> void:
+	is_run_over = false
+	room_index = 0
+	hub = "training"
+	CombatRewards.reset_for_new_run()
+	TimeInk.reset()
+	room.start_hub("training")
+	player.global_position = room.entry_point
+	training = Training.new()
+	training.name = "Training"
+	add_child(training)
+	training.setup(self)
+	room_changed.emit(room_index)
+	hub_entered.emit(hub)
+
+
+## Back to the Home Base from the training hall: a reload, so the items, HP,
+## meter and kills of the tutorial stay behind.
+func leave_training(via_door: String) -> void:
+	start_in = "base"
+	arrive_by = via_door.trim_prefix("Door").to_lower()
+	_reload_main.call_deferred()
+
+
+func _on_door_crossed(door_name: String) -> void:
+	match hub:
+		"base":
+			if door_name.begins_with("DoorNorth"):
+				start_run()
+			else:
+				enter_training()   # nothing to wipe on the way in
+		"training":
+			leave_training(door_name)
+		_:
+			_advance_room(door_name)
+
 
 
 func start_run() -> void:
 	is_run_over = false
+	hub = ""
 	room_index = 1
 	# GDD, Win and lose: "HP, Graze Meter and damage boost reset; nothing
 	# carries over between runs."
 	CombatRewards.reset_for_new_run()
+	TimeInk.reset()   # a static: it would survive the scene reload
 	run_started.emit()
 	room_changed.emit(room_index)
 	room.start_room(room_index)
@@ -151,6 +233,23 @@ func lose() -> void:
 	hud.show_end_screen(false)
 
 
-## Called by the end screen's button.
+## Called by the end screen's button: back to the Home Base, with nothing
+## carried over (GDD: "nothing carries over between runs").
 func restart() -> void:
-	get_tree().reload_current_scene()
+	start_in = "base"
+	_reload_main()
+
+
+## A fresh Main. Normally that is reloading the scene; when Main sits inside
+## another scene (a test harness), only Main itself is swapped for a new one.
+func _reload_main() -> void:
+	if get_tree().current_scene == self:
+		get_tree().reload_current_scene()
+		return
+	var parent := get_parent()
+	var fresh := (load(scene_file_path) as PackedScene).instantiate()
+	parent.remove_child(self)
+	if instance == self:
+		instance = null
+	queue_free()
+	parent.add_child(fresh)

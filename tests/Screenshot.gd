@@ -17,6 +17,7 @@ var _main: Node
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	GameManager.start_in = "run"   # straight into room 1, past the Home Base
 	_main = load("res://scenes/Main.tscn").instantiate()
 	add_child(_main)
 

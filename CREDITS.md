@@ -27,3 +27,12 @@ https://game-icons.net:
 | Storm Quill | lightning-branches | Lorc |
 | Quickened Hand | hourglass | Lorc |
 | Leaden Nib | anvil | Lorc |
+| Stilled Hourglass | sands-of-time | Lorc |
+| Quill Lance | barbed-spear | Lorc |
+| Sentinel Quill | quill-ink | Lorc |
+| Spilled Inkwell | splurt | Lorc |
+| Echoing Margin | echo-ripples | Lorc |
+| Vengeful Vellum | scroll-unfurled | Lorc |
+| Reflecting Psalm | shield-reflect | Lorc |
+| Spatter Ink | droplet-splash | Lorc |
+| Crescendo Nib | metronome | Delapouite |

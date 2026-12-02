@@ -53,6 +53,11 @@ var grazed: bool:
 
 var direction: Vector2 = Vector2.RIGHT
 
+## Counted down in _physics_process rather than by a SceneTree timer, so a
+## bullet slowed by the Stilled Hourglass (TimeInk.gd) still flies its full
+## distance.
+var _life: float = LIFETIME_SECONDS
+
 @onready var sprite: Sprite2D = $Sprite
 
 
@@ -71,7 +76,6 @@ func _ready() -> void:
 	collision_mask = COVER_AND_WALLS | SpriteHitbox.PLAYER_LAYER
 	area_entered.connect(_on_area_entered)
 	area_exited.connect(_on_area_exited)
-	get_tree().create_timer(LIFETIME_SECONDS).timeout.connect(queue_free)
 
 
 func _physics_process(delta: float) -> void:
@@ -82,7 +86,12 @@ func _physics_process(delta: float) -> void:
 		return
 	# Built: bullets fly. This is visual, not mechanical - the patterns that
 	# decide WHERE they fly are the enemy's job.
-	global_position += direction * SPEED_PX_PER_SECOND * delta
+	var dt := delta * TimeInk.enemy_scale
+	_life -= dt
+	if _life <= 0.0:
+		queue_free()
+		return
+	global_position += direction * SPEED_PX_PER_SECOND * dt
 
 
 var _spent: bool = false

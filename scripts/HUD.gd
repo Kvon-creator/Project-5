@@ -55,6 +55,14 @@ var banner_title: Label
 var banner_blurb: Label
 var _banner_tween: Tween
 
+## The guide panel at the top of the screen in the Home Base and the
+## Training Hall (NOT IN THE GDD): a heading, a line or two of how-to, and
+## the step count. Out of the way of the play area, like everything here.
+var guide: PanelContainer
+var guide_title: Label
+var guide_body: Label
+var guide_step: Label
+
 
 func _ready() -> void:
 	end_screen.visible = false
@@ -166,6 +174,7 @@ func _build_extras() -> void:
 	boss_box.add_child(boss_bar)
 	$Root.add_child(boss_box)
 	_build_equipment()
+	_build_guide()
 
 
 func _build_equipment() -> void:
@@ -218,6 +227,65 @@ func _build_equipment() -> void:
 	$Root.add_child(banner)
 
 
+func _build_guide() -> void:
+	guide = PanelContainer.new()
+	guide.name = "Guide"
+	guide.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	# Narrow enough to clear the HP bar (top-left) and the room label.
+	guide.offset_left = -235
+	guide.offset_right = 235
+	guide.offset_top = 10
+	guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(Palette.INK_BLACK, 0.82)
+	sb.border_color = Palette.GILT
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 8
+	guide.add_theme_stylebox_override("panel", sb)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	guide.add_child(box)
+	var top := HBoxContainer.new()
+	box.add_child(top)
+	guide_title = _small_label(18, Palette.GILT.lerp(Palette.PARCHMENT, 0.3))
+	guide_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(guide_title)
+	guide_step = _small_label(13, Palette.PARCHMENT)
+	top.add_child(guide_step)
+	guide_body = _small_label(14, Palette.PARCHMENT)
+	guide_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guide_body.custom_minimum_size = Vector2(440, 0)
+	box.add_child(guide_body)
+	guide.visible = false
+	$Root.add_child(guide)
+
+
+## Put up the guide panel. `step` is shown top-right of it ("" for none).
+func show_guide(title: String, body: String, step: String = "") -> void:
+	guide_title.text = title
+	guide_body.text = body
+	guide_step.text = step
+	guide.visible = true
+	guide.modulate.a = 0.0
+	create_tween().tween_property(guide, "modulate:a", 1.0, 0.25)
+
+
+func hide_guide() -> void:
+	guide.visible = false
+
+
+## The step is done: a gilt tick on the heading before the next one.
+func tick_guide() -> void:
+	guide_title.text = "%s   -   DONE" % guide_title.text
+	var t := create_tween()
+	t.tween_property(guide, "modulate", Color(1.3, 1.2, 0.9, 1.0), 0.12)
+	t.tween_property(guide, "modulate", Color.WHITE, 0.3)
+
+
 func _small_label(size: int, colour: Color) -> Label:
 	var l := Label.new()
 	l.add_theme_color_override("font_color", colour)
@@ -238,7 +306,9 @@ func _on_item_added(id: String) -> void:
 		Items.Kind.CONSUMABLE, Items.Kind.LIFE:
 			return   # shown by the HP bar and the lives count
 		Items.Kind.ABILITY:
-			if id == "blot_bomb":
+			# Abilities with a key get a slot bottom-left; passive ones
+			# join the item row like the attack changes.
+			if Items.ACTIVE_KEYS.has(id):
 				_add_ability_slot(id)
 				return
 	var icon := TextureRect.new()
@@ -263,7 +333,7 @@ func _add_ability_slot(id: String) -> void:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	box.add_child(icon)
 	var key := _small_label(12, Palette.PARCHMENT)
-	key.text = "SPACE" if id == "dodge" else "E"
+	key.text = _key_for(id)
 	key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(key)
 	ability_row.add_child(box)
@@ -276,8 +346,11 @@ func _on_cooldown(id: String, remaining: float, _total: float) -> void:
 		return
 	var ready := remaining <= 0.0
 	(slot["icon"] as TextureRect).modulate = Color.WHITE if ready else Color(0.45, 0.42, 0.48, 1.0)
-	var key := "SPACE" if id == "dodge" else "E"
-	(slot["key"] as Label).text = key if ready else "%.1f" % remaining
+	(slot["key"] as Label).text = _key_for(id) if ready else "%.1f" % remaining
+
+
+func _key_for(id: String) -> String:
+	return "SPACE" if id == "dodge" else str(Items.ACTIVE_KEYS.get(id, "?"))
 
 
 func _show_banner(id: String) -> void:
@@ -285,6 +358,8 @@ func _show_banner(id: String) -> void:
 	banner_title.add_theme_color_override("font_color",
 			Items.kind_colour(id).lerp(Palette.PARCHMENT, 0.35))
 	banner_blurb.text = str(Items.info(id).get("blurb", ""))
+	# Under the guide panel when it is up (the Training Hall), not over it.
+	banner.offset_top = guide.get_combined_minimum_size().y + 24 if guide.visible else 64
 	if _banner_tween:
 		_banner_tween.kill()
 	banner.modulate.a = 1.0
@@ -316,6 +391,16 @@ func _set_boss_label(phase: int) -> void:
 
 
 func set_room(index: int) -> void:
+	# Outside the run: the Home Base or the Training Hall.
+	var gm := GameManager.instance
+	if index == 0 and gm and gm.hub != "":
+		room_label.text = "HOME BASE" if gm.hub == "base" else "TRAINING HALL"
+		if gm.hub == "base":
+			show_guide("HOME BASE",
+					"Walk through a back door to enter the dungeon: 8 rooms, the boss in the last. "
+					+ "The side doors lead to the Training Hall, to learn the ropes first.")
+		return
+	hide_guide()
 	# GDD: rooms 1-6 combat, 7 elite, 8 boss.
 	var suffix := ""
 	if index == 7:
@@ -379,7 +464,7 @@ func show_end_screen(won: bool) -> void:
 		end_title.text = "RUN OVER"
 		end_title.add_theme_color_override("font_color", Palette.BLOOD_RUST)
 		# GDD: "nothing carries over between runs."
-		end_subtitle.text = "Restarting at room 1 with new layouts."
+		end_subtitle.text = "Back to the Home Base. The next run draws new layouts."
 	create_tween().tween_property(end_screen, "modulate:a", 1.0, 0.35)
 
 

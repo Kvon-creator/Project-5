@@ -62,6 +62,19 @@ ROOM_JOBS = [
     ("room_08", "room-painted-interior.png", (1152, 640), {"mirror": True, "mul": (1.18, 1.02, 0.80), "gamma": 0.92}),  # candlelit
     ("room_09", "room-boss-arena-pixel.png", (1152, 640), {"mul": (1.25, 0.82, 0.82), "gamma": 0.95}),   # elite court
     ("room_10", "room-painted-interior.png", (1152, 640), {"mul": (0.80, 0.88, 1.05), "gamma": 1.25}),   # dusk
+    # Second set (Dec 2026): six more layouts, so a run of six combat rooms
+    # draws from fourteen. Each gets its own light; layouts.json gives each
+    # its own fixtures, ink pools and geysers. "sat" scales saturation.
+    ("room_11", "room-painted-interior.png", (1152, 640), {"mul": (0.80, 0.90, 1.00), "sat": 0.70, "gamma": 1.12}),  # flooded cellar
+    ("room_12", "room-painted-interior.png", (1152, 640), {"mirror": True, "mul": (1.22, 1.00, 0.74), "gamma": 0.90}),  # candle vault
+    ("room_13", "room-painted-interior.png", (1152, 640), {"mul": (1.04, 0.95, 0.84), "sat": 0.50, "gamma": 1.05}),  # binding room
+    ("room_14", "room-boss-arena-pixel.png", (1152, 640), {"mul": (0.96, 0.95, 1.02), "sat": 0.85, "gamma": 0.90}),  # sunken rotunda
+    ("room_15", "room-painted-interior.png", (1152, 640), {"mul": (1.15, 0.82, 0.66), "sat": 0.90, "gamma": 1.20}),  # ash archive
+    ("room_16", "room-painted-interior.png", (1152, 640), {"mirror": True, "mul": (1.02, 1.00, 0.94), "sat": 0.60, "gamma": 0.80}),  # drying room
+    # Outside the run: the home base (doors always open, so it is painted
+    # from the open-door reference, warm and bright) and the training hall.
+    ("room_17", "room-painted-interior-open.jpg", (1152, 640), {"mul": (1.10, 1.02, 0.88), "gamma": 0.86}),  # home base
+    ("room_18", "room-painted-interior.png", (1152, 640), {"mirror": True, "mul": (0.98, 0.98, 1.00), "sat": 0.75, "gamma": 0.96}),  # training hall
 ]
 
 # The same rooms with their doors standing open, shown once the last wave is
@@ -288,6 +301,9 @@ def grade(im, ops):
     arr = np.asarray(im).astype(np.float32) / 255.0
     if "gamma" in ops:
         arr = np.power(arr, ops["gamma"])
+    if "sat" in ops:
+        lum = arr.mean(axis=-1, keepdims=True)
+        arr = lum + (arr - lum) * ops["sat"]
     if "mul" in ops:
         arr = arr * np.array(ops["mul"], dtype=np.float32)
     if ops.get("mirror"):
@@ -295,8 +311,10 @@ def grade(im, ops):
     return Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8))
 
 
-def rooms():
+def rooms(only=None):
     for name, src, size, ops in ROOM_JOBS:
+        if only and name not in only:
+            continue
         im = Image.open(os.path.join(REF, src)).convert("RGB").resize(size, Image.LANCZOS)
         if src.startswith("room-boss-arena"):
             im = repair_arena(im)
@@ -306,10 +324,12 @@ def rooms():
         print(f"  {name:10s} {im.width} x {im.height} <- {src} {ops if ops else ''}")
 
 
-def open_rooms():
+def open_rooms(only=None):
     """Write room_NN_open.png beside each room that has painted doors."""
     jobs = [("room_01", None, (1152, 640), {})] + list(ROOM_JOBS)
     for name, src, size, ops in jobs:
+        if only and name not in only:
+            continue
         if src is not None and not src.startswith("room-painted-interior"):
             continue                        # the arena rooms: no doors to open
         open_src = ROOM_OPEN_SOURCES.get(name, ROOM_OPEN_DEFAULT)
@@ -349,8 +369,16 @@ def contact_sheet(images):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sheet", action="store_true")
+    ap.add_argument("--rooms", nargs="+", metavar="ROOM",
+                    help="only (re)paint these rooms, e.g. --rooms room_11 room_12; no cut-outs")
     args = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
+    if args.rooms:
+        print("rooms:")
+        rooms(args.rooms)
+        print("rooms, doors open:")
+        open_rooms(args.rooms)
+        return
     print("cut-outs:")
     made = [cut(*job) for job in JOBS]
     print("rooms:")

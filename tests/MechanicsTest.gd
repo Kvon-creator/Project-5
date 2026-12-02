@@ -306,6 +306,7 @@ func _test_hud_pulse() -> void:
 
 
 func _test_room_encounter_graze_hud() -> void:
+	GameManager.start_in = "run"   # straight into room 1, past the Home Base
 	var main := MAIN_SCENE.instantiate() as GameManager
 	add_child(main)
 	await get_tree().process_frame

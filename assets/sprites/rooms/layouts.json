@@ -1178,6 +1178,1068 @@
         ]
       ],
       "fixtures": []
+    },
+    {
+      "name": "room_11",
+      "image": "room_11.png",
+      "image_open": "room_11_open.png",
+      "title": "Flooded Cellar",
+      "source": "room-painted-interior.png, graded in pipeline/cutout_refs.py",
+      "note": "Ink floods the floor: five pools slow anyone who wades in. Two tome pillars.",
+      "floor_polygon": [
+        [
+          186,
+          264
+        ],
+        [
+          979,
+          264
+        ],
+        [
+          1136,
+          630
+        ],
+        [
+          34,
+          630
+        ]
+      ],
+      "floor_centre": [
+        576,
+        450
+      ],
+      "doors": {
+        "north": [
+          337,
+          264
+        ],
+        "north2": [
+          799,
+          264
+        ],
+        "west": [
+          112,
+          372
+        ],
+        "east": [
+          1052,
+          372
+        ]
+      },
+      "spawn_markers": [
+        [
+          300,
+          300
+        ],
+        [
+          576,
+          290
+        ],
+        [
+          850,
+          300
+        ],
+        [
+          230,
+          440
+        ],
+        [
+          920,
+          440
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          400,
+          360
+        ],
+        [
+          750,
+          360
+        ],
+        [
+          576,
+          560
+        ],
+        [
+          330,
+          520
+        ],
+        [
+          820,
+          520
+        ]
+      ],
+      "fixtures": [
+        [
+          470,
+          420,
+          "stack"
+        ],
+        [
+          682,
+          420,
+          "stack"
+        ]
+      ],
+      "ink_pools": [
+        [
+          360,
+          390,
+          70
+        ],
+        [
+          790,
+          390,
+          70
+        ],
+        [
+          576,
+          465,
+          60
+        ],
+        [
+          460,
+          575,
+          46
+        ],
+        [
+          700,
+          585,
+          44
+        ]
+      ]
+    },
+    {
+      "name": "room_12",
+      "image": "room_12.png",
+      "image_open": "room_12_open.png",
+      "title": "Candle Vault",
+      "source": "room-painted-interior.png, graded in pipeline/cutout_refs.py",
+      "note": "Two rows of great candles make a nave; a vent erupts down its middle.",
+      "floor_polygon": [
+        [
+          966,
+          264
+        ],
+        [
+          173,
+          264
+        ],
+        [
+          16,
+          630
+        ],
+        [
+          1118,
+          630
+        ]
+      ],
+      "floor_centre": [
+        576,
+        450
+      ],
+      "doors": {
+        "north": [
+          815,
+          264
+        ],
+        "north2": [
+          353,
+          264
+        ],
+        "east": [
+          1040,
+          372
+        ],
+        "west": [
+          100,
+          372
+        ]
+      },
+      "spawn_markers": [
+        [
+          852,
+          300
+        ],
+        [
+          576,
+          290
+        ],
+        [
+          302,
+          300
+        ],
+        [
+          922,
+          440
+        ],
+        [
+          232,
+          440
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          576,
+          360
+        ],
+        [
+          576,
+          520
+        ],
+        [
+          300,
+          560
+        ],
+        [
+          850,
+          560
+        ],
+        [
+          576,
+          440
+        ]
+      ],
+      "fixtures": [
+        [
+          440,
+          340,
+          "candle"
+        ],
+        [
+          440,
+          430,
+          "candle"
+        ],
+        [
+          440,
+          520,
+          "candle"
+        ],
+        [
+          712,
+          340,
+          "candle"
+        ],
+        [
+          712,
+          430,
+          "candle"
+        ],
+        [
+          712,
+          520,
+          "candle"
+        ]
+      ],
+      "geysers": [
+        [
+          576,
+          400
+        ]
+      ]
+    },
+    {
+      "name": "room_13",
+      "image": "room_13.png",
+      "image_open": "room_13_open.png",
+      "title": "Binding Room",
+      "source": "room-painted-interior.png, graded in pipeline/cutout_refs.py",
+      "note": "Two chevrons of tomes funnel the fight; vents erupt in both front corners.",
+      "floor_polygon": [
+        [
+          186,
+          264
+        ],
+        [
+          979,
+          264
+        ],
+        [
+          1136,
+          630
+        ],
+        [
+          34,
+          630
+        ]
+      ],
+      "floor_centre": [
+        576,
+        450
+      ],
+      "doors": {
+        "north": [
+          337,
+          264
+        ],
+        "north2": [
+          799,
+          264
+        ],
+        "west": [
+          112,
+          372
+        ],
+        "east": [
+          1052,
+          372
+        ]
+      },
+      "spawn_markers": [
+        [
+          300,
+          300
+        ],
+        [
+          576,
+          290
+        ],
+        [
+          850,
+          300
+        ],
+        [
+          230,
+          440
+        ],
+        [
+          920,
+          440
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          400,
+          360
+        ],
+        [
+          750,
+          360
+        ],
+        [
+          576,
+          560
+        ],
+        [
+          330,
+          520
+        ],
+        [
+          820,
+          520
+        ]
+      ],
+      "fixtures": [
+        [
+          420,
+          340
+        ],
+        [
+          470,
+          380
+        ],
+        [
+          520,
+          420
+        ],
+        [
+          732,
+          340
+        ],
+        [
+          682,
+          380
+        ],
+        [
+          632,
+          420
+        ]
+      ],
+      "ink_pools": [
+        [
+          576,
+          330,
+          46
+        ]
+      ],
+      "geysers": [
+        [
+          330,
+          580
+        ],
+        [
+          822,
+          580
+        ]
+      ]
+    },
+    {
+      "name": "room_14",
+      "image": "room_14.png",
+      "title": "Sunken Rotunda",
+      "source": "room-boss-arena-pixel.png, graded in pipeline/cutout_refs.py",
+      "note": "The round arena as a combat room: its two upper ink stains are live vents, the lower two are pools. Its art has no painted doors, so it has no open-door image; the seals mark the exits.",
+      "floor_polygon": [
+        [
+          1044,
+          345
+        ],
+        [
+          1008,
+          436
+        ],
+        [
+          907,
+          513
+        ],
+        [
+          755,
+          565
+        ],
+        [
+          576,
+          583
+        ],
+        [
+          397,
+          565
+        ],
+        [
+          245,
+          513
+        ],
+        [
+          144,
+          436
+        ],
+        [
+          108,
+          345
+        ],
+        [
+          144,
+          254
+        ],
+        [
+          245,
+          177
+        ],
+        [
+          397,
+          125
+        ],
+        [
+          576,
+          107
+        ],
+        [
+          755,
+          125
+        ],
+        [
+          907,
+          177
+        ],
+        [
+          1008,
+          254
+        ]
+      ],
+      "floor_centre": [
+        576,
+        345
+      ],
+      "doors": {
+        "north": [
+          576,
+          107
+        ],
+        "west": [
+          108,
+          345
+        ],
+        "east": [
+          1044,
+          345
+        ]
+      },
+      "spawn_markers": [
+        [
+          576,
+          215
+        ],
+        [
+          330,
+          260
+        ],
+        [
+          820,
+          260
+        ],
+        [
+          300,
+          470
+        ],
+        [
+          850,
+          470
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          576,
+          345
+        ],
+        [
+          420,
+          520
+        ],
+        [
+          732,
+          520
+        ]
+      ],
+      "fixtures": [
+        [
+          470,
+          345,
+          "stack"
+        ],
+        [
+          682,
+          345,
+          "stack"
+        ],
+        [
+          576,
+          430
+        ]
+      ],
+      "geysers": [
+        [
+          392,
+          170
+        ],
+        [
+          768,
+          165
+        ]
+      ],
+      "ink_pools": [
+        [
+          400,
+          505,
+          48
+        ],
+        [
+          775,
+          510,
+          48
+        ]
+      ],
+      "painted_doors": false
+    },
+    {
+      "name": "room_15",
+      "image": "room_15.png",
+      "image_open": "room_15_open.png",
+      "title": "Ash Archive",
+      "source": "room-painted-interior.png, graded in pipeline/cutout_refs.py",
+      "note": "Burnt stacks scattered about, two vents and a pool.",
+      "floor_polygon": [
+        [
+          186,
+          264
+        ],
+        [
+          979,
+          264
+        ],
+        [
+          1136,
+          630
+        ],
+        [
+          34,
+          630
+        ]
+      ],
+      "floor_centre": [
+        576,
+        450
+      ],
+      "doors": {
+        "north": [
+          337,
+          264
+        ],
+        "north2": [
+          799,
+          264
+        ],
+        "west": [
+          112,
+          372
+        ],
+        "east": [
+          1052,
+          372
+        ]
+      },
+      "spawn_markers": [
+        [
+          300,
+          300
+        ],
+        [
+          576,
+          290
+        ],
+        [
+          850,
+          300
+        ],
+        [
+          230,
+          440
+        ],
+        [
+          920,
+          440
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          400,
+          360
+        ],
+        [
+          750,
+          360
+        ],
+        [
+          576,
+          560
+        ],
+        [
+          330,
+          520
+        ],
+        [
+          820,
+          520
+        ]
+      ],
+      "fixtures": [
+        [
+          360,
+          380,
+          "stack"
+        ],
+        [
+          792,
+          380,
+          "stack"
+        ],
+        [
+          470,
+          500
+        ],
+        [
+          682,
+          500
+        ]
+      ],
+      "geysers": [
+        [
+          576,
+          410
+        ],
+        [
+          260,
+          575
+        ]
+      ],
+      "ink_pools": [
+        [
+          880,
+          580,
+          46
+        ]
+      ]
+    },
+    {
+      "name": "room_16",
+      "image": "room_16.png",
+      "image_open": "room_16_open.png",
+      "title": "Drying Room",
+      "source": "room-painted-interior.png, graded in pipeline/cutout_refs.py",
+      "note": "A cross of tomes around a pool of ink, candles at the back corners.",
+      "floor_polygon": [
+        [
+          966,
+          264
+        ],
+        [
+          173,
+          264
+        ],
+        [
+          16,
+          630
+        ],
+        [
+          1118,
+          630
+        ]
+      ],
+      "floor_centre": [
+        576,
+        450
+      ],
+      "doors": {
+        "north": [
+          815,
+          264
+        ],
+        "north2": [
+          353,
+          264
+        ],
+        "east": [
+          1040,
+          372
+        ],
+        "west": [
+          100,
+          372
+        ]
+      },
+      "spawn_markers": [
+        [
+          852,
+          300
+        ],
+        [
+          576,
+          290
+        ],
+        [
+          302,
+          300
+        ],
+        [
+          922,
+          440
+        ],
+        [
+          232,
+          440
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          576,
+          360
+        ],
+        [
+          576,
+          520
+        ],
+        [
+          300,
+          560
+        ],
+        [
+          850,
+          560
+        ],
+        [
+          576,
+          440
+        ]
+      ],
+      "fixtures": [
+        [
+          576,
+          350
+        ],
+        [
+          500,
+          410
+        ],
+        [
+          652,
+          410
+        ],
+        [
+          576,
+          470
+        ],
+        [
+          300,
+          360,
+          "candle"
+        ],
+        [
+          852,
+          360,
+          "candle"
+        ]
+      ],
+      "ink_pools": [
+        [
+          576,
+          410,
+          36
+        ]
+      ]
+    },
+    {
+      "name": "room_17",
+      "image": "room_17.png",
+      "image_open": "room_17_open.png",
+      "title": "Home Base",
+      "hub": true,
+      "source": "room-painted-interior-open.jpg, graded in pipeline/cutout_refs.py",
+      "note": "Where every run starts, outside the run. No enemies. The back doors lead into the dungeon, the side doors to the Training Hall.",
+      "floor_polygon": [
+        [
+          186,
+          264
+        ],
+        [
+          979,
+          264
+        ],
+        [
+          1136,
+          630
+        ],
+        [
+          34,
+          630
+        ]
+      ],
+      "floor_centre": [
+        576,
+        450
+      ],
+      "spawn_markers": [
+        [
+          300,
+          300
+        ],
+        [
+          576,
+          290
+        ],
+        [
+          850,
+          300
+        ],
+        [
+          230,
+          440
+        ],
+        [
+          920,
+          440
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          400,
+          360
+        ],
+        [
+          750,
+          360
+        ],
+        [
+          576,
+          560
+        ],
+        [
+          330,
+          520
+        ],
+        [
+          820,
+          520
+        ]
+      ],
+      "doors": {
+        "north": [
+          337,
+          264
+        ],
+        "north2": [
+          799,
+          264
+        ],
+        "west": [
+          112,
+          372
+        ],
+        "east": [
+          1052,
+          372
+        ]
+      },
+      "door_labels": {
+        "north": "THE DUNGEON",
+        "north2": "THE DUNGEON",
+        "west": "TRAINING HALL",
+        "east": "TRAINING HALL"
+      },
+      "fixtures": [
+        [
+          300,
+          330,
+          "candle"
+        ],
+        [
+          852,
+          330,
+          "candle"
+        ]
+      ]
+    },
+    {
+      "name": "room_18",
+      "image": "room_18.png",
+      "image_open": "room_18_open.png",
+      "title": "Training Hall",
+      "training": true,
+      "source": "room-painted-interior.png, graded in pipeline/cutout_refs.py",
+      "note": "The tutorial (scripts/Training.gd). Reached from the Home Base; its side doors lead back there.",
+      "floor_polygon": [
+        [
+          966,
+          264
+        ],
+        [
+          173,
+          264
+        ],
+        [
+          16,
+          630
+        ],
+        [
+          1118,
+          630
+        ]
+      ],
+      "floor_centre": [
+        576,
+        450
+      ],
+      "spawn_markers": [
+        [
+          852,
+          300
+        ],
+        [
+          576,
+          290
+        ],
+        [
+          302,
+          300
+        ],
+        [
+          922,
+          440
+        ],
+        [
+          232,
+          440
+        ],
+        [
+          576,
+          560
+        ]
+      ],
+      "object_markers": [
+        [
+          576,
+          360
+        ],
+        [
+          576,
+          520
+        ],
+        [
+          300,
+          560
+        ],
+        [
+          850,
+          560
+        ],
+        [
+          576,
+          440
+        ]
+      ],
+      "doors": {
+        "west": [
+          100,
+          372
+        ],
+        "east": [
+          1040,
+          372
+        ]
+      },
+      "door_labels": {
+        "west": "HOME BASE",
+        "east": "HOME BASE"
+      },
+      "fixtures": [
+        [
+          300,
+          300,
+          "candle"
+        ],
+        [
+          852,
+          300,
+          "candle"
+        ]
+      ]
     }
   ]
 }

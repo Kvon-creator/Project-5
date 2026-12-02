@@ -61,7 +61,8 @@ static func entry(index: int) -> Dictionary:
 static func geometry_for(index: int) -> Dictionary:
 	var g := framing().duplicate(true)
 	var e := entry(index)
-	for key in ["floor_polygon", "floor_centre", "doors", "spawn_markers", "object_markers", "fixtures", "title"]:
+	for key in ["floor_polygon", "floor_centre", "doors", "spawn_markers", "object_markers",
+			"fixtures", "title", "ink_pools", "geysers", "door_labels"]:
 		if e.has(key):
 			g[key] = e[key]
 	return g
@@ -104,12 +105,13 @@ static func draw_unused(used: Array) -> int:
 	var rooms := all()
 	if rooms.is_empty():
 		return -1
-	# Never draw the boss arena for an ordinary room, and keep the Blender
+	# Never draw the boss arena, the elite court or the rooms outside the run
+	# (the home base and the training hall) for an ordinary room; keep the Blender
 	# stand-ins for after every painted room has been seen.
 	var available: Array[int] = []
 	var standins: Array[int] = []
 	for i in rooms.size():
-		if i in used or _flag(rooms[i], "boss") or _flag(rooms[i], "elite"):
+		if i in used or _flag(rooms[i], "boss") or _flag(rooms[i], "elite") 				or _flag(rooms[i], "hub") or _flag(rooms[i], "training"):
 			continue
 		if _flag(rooms[i], "standin"):
 			standins.append(i)

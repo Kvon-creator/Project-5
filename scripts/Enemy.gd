@@ -146,6 +146,9 @@ var _lunge_t: float = 0.0
 var _lunge_dir: Vector2 = Vector2.ZERO
 var _lunge_hit: bool = false
 var _phase_invulnerable: float = 0.0
+## Ink underfoot (InkPuddle.gd) slows an enemy for a moment. NOT IN THE GDD.
+var _slow_timer: float = 0.0
+var _slow_factor: float = 1.0
 
 const DIRECTION_NAMES: Array[String] = [
 	"SE", "E", "NE", "N", "NW", "W", "SW", "S"
@@ -205,6 +208,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _is_dying:
 		return
+	# The Stilled Hourglass (TimeInk.gd) runs every enemy clock slower.
+	delta *= TimeInk.enemy_scale
+	_slow_timer = maxf(0.0, _slow_timer - delta)
 
 	# Shockwave knockback is a requested displacement, not an approximate
 	# velocity. Consume exactly that displacement with move_and_collide(), which
@@ -260,7 +266,7 @@ func _physics_process(delta: float) -> void:
 		var d := away.length()
 		if d > 0.01 and d < SEPARATION_PX:
 			desired += away / d * (SEPARATION_PX - d) * 3.0
-	velocity = desired
+	velocity = desired * move_scale()
 	move_and_slide()
 
 	# A ranged enemy that is standing still still watches the player.
@@ -297,7 +303,7 @@ func _boss_process(delta: float, player: Player) -> bool:
 	# lunge (phase III)
 	if _lunge_t > 0.0:
 		_lunge_t -= delta
-		velocity = _lunge_dir * BOSS_LUNGE_SPEED
+		velocity = _lunge_dir * BOSS_LUNGE_SPEED * TimeInk.enemy_scale
 		move_and_slide()
 		if not _lunge_hit and global_position.distance_to(player.global_position) \
 				<= _hitbox_radius() + 8.0 + MELEE_REACH_PX:
@@ -550,6 +556,23 @@ func _apply_knockback_step(delta: float) -> bool:
 		if _knockback_remaining.length_squared() <= 0.0001:
 			_knockback_remaining = Vector2.ZERO
 	return true
+
+
+## Slow this enemy to `factor` of its speed for `seconds` (ink underfoot).
+## The strongest slow wins; refreshing it does not stack.
+func apply_slow(factor: float, seconds: float) -> void:
+	if _slow_timer <= 0.0 or factor < _slow_factor:
+		_slow_factor = factor
+	_slow_timer = maxf(_slow_timer, seconds)
+
+
+## What this enemy's walking speed is multiplied by right now: the
+## hourglass and any ink it is wading through.
+func move_scale() -> float:
+	var s := TimeInk.enemy_scale
+	if _slow_timer > 0.0:
+		s *= _slow_factor
+	return s
 
 
 func is_knockback_active() -> bool:

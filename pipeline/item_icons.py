@@ -53,6 +53,16 @@ ITEMS = {
     "storm_quill":    ("lightning-branches.svg", "attack"),
     "quickened_hand": ("hourglass.svg",          "attack"),
     "leaden_nib":     ("anvil.svg",              "attack"),
+    # Second wave of items (Dec 2026)
+    "stilled_hourglass": ("sands-of-time.svg",   "ability"),
+    "quill_lance":       ("barbed-spear.svg",    "ability"),
+    "sentinel_quill":    ("quill-ink.svg",       "ability"),
+    "spilled_inkwell":   ("splurt.svg",          "ability"),
+    "echoing_margin":    ("echo-ripples.svg",    "ability"),
+    "vengeful_vellum":   ("scroll-unfurled.svg", "ability"),
+    "reflecting_psalm":  ("shield-reflect.svg",  "ability"),
+    "spatter_ink":       ("droplet-splash.svg",  "attack"),
+    "crescendo_nib":     ("metronome.svg",       "attack"),
 }
 
 # The GDD palette (scripts/Palette.gd). No Hostile Magenta: that is for enemy

@@ -21,6 +21,7 @@ func _ready() -> void:
 	Engine.time_scale = 2.0
 	Engine.physics_ticks_per_second = 120
 	Engine.max_physics_steps_per_frame = 32
+	GameManager.start_in = "run"   # straight into room 1, past the Home Base
 	add_child(load("res://scenes/Main.tscn").instantiate())
 	_gm = GameManager.instance
 	_room = _gm.room

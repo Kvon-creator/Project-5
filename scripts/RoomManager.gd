@@ -40,7 +40,7 @@ const BOSS_ROOM: int = 8
 
 ## "Layouts: Drawn at random from a pool of 10 hand-built layouts, no repeats
 ## in a run; objects placed on 3-6 spawn markers per layout"
-const LAYOUT_POOL_SIZE: int = 10
+const LAYOUT_POOL_SIZE: int = 16   # GDD: 10. Grown to 16 (Dec 2026).
 const MIN_SPAWN_MARKERS: int = 3
 const MAX_SPAWN_MARKERS: int = 6
 
@@ -80,6 +80,8 @@ signal room_cleared(room_index: int)
 signal doors_unlocked
 ## The player walked into an open door. GameManager starts the next room.
 signal door_crossed(door_name: String)
+## A room outside the run has been entered: "base" or "training".
+signal hub_started(kind: String)
 ## The boss has been placed; the HUD puts up its bar.
 signal boss_spawned(boss: Enemy)
 ## Any enemy has been placed (LootDrops listens for its death).
@@ -117,6 +119,20 @@ var layout_index: int = -1
 ## needs no change.
 var fixtures: Node2D
 var layout_title: String = ""
+## Floor features a layout lists (NOT IN THE GDD): "ink_pools" that slow
+## anyone wading through (InkPuddle.gd) and "geysers" that erupt on a cycle
+## (InkGeyser.gd). Rebuilt with each layout, like the fixtures.
+var features: Node2D
+
+## What a fixture can look like. A layout writes [x, y] for the plain tome
+## wall, or [x, y, kind]. Each is a fixed obstacle on the wall layer, so it
+## stops feet and bullets alike; only the art and the footprint change.
+const FIXTURE_KINDS := {
+	"tome": {},
+	"stack": {"stack": true},
+	"candle": {"texture": "res://assets/sprites/refs/candle.png", "offset": -28.0,
+			"size": Vector2(34, 22), "modulate": Color(1, 1, 1, 1)},
+}
 
 ## Enemy Adaptation reads this mesh: the floor outline minus every piece of
 ## cover and every barrel, grown by the enemy radius. Rebaked whenever an
@@ -169,7 +185,8 @@ const SPAWN_SPACING_PX: float = 40.0
 ## CLEARED   last wave down, doors open, waiting for the player to leave
 ## EXITED    the player has walked through a door; GameManager takes over
 ## STOPPED   the run is over
-enum State { IDLE, STARTING, FIGHTING, BETWEEN, CLEARED, EXITED, STOPPED }
+## HUB       the home base or the training hall: no waves, doors always open
+enum State { IDLE, STARTING, FIGHTING, BETWEEN, CLEARED, EXITED, STOPPED, HUB }
 
 var state: State = State.IDLE
 var _wave_timer: float = 0.0
@@ -191,6 +208,10 @@ func _ready() -> void:
 	fixtures.name = "Fixtures"
 	fixtures.y_sort_enabled = true
 	add_child(fixtures)
+	features = Node2D.new()
+	features.name = "Features"
+	add_child(features)
+	move_child(features, fixtures.get_index())   # drawn under the fixtures
 	_refresh_door_visuals()
 	if layout_index < 0 and RoomLayouts.count() > 0:
 		# Something to look at before the run starts. Not marked used, or
@@ -248,8 +269,101 @@ func _apply_geometry(g: Dictionary) -> void:
 		for f in g.get("fixtures", []):
 			var wall := FIXTURE_SCENE.instantiate() as Node2D
 			wall.global_position = Vector2(f[0], f[1])
+			if (f as Array).size() > 2:
+				_dress_fixture(wall, str(f[2]))
 			fixtures.add_child(wall)
+	_build_features(g)
+	_apply_door_labels(g.get("door_labels", {}))
 	_refresh_door_visuals()
+
+
+## Words on the floor in front of a door, saying where it goes (the home
+## base and the training hall). Layouts without "door_labels" get none.
+func _apply_door_labels(labels: Dictionary) -> void:
+	for door in doors.get_children():
+		var old := door.get_node_or_null("Caption")
+		if old:
+			door.remove_child(old)
+			old.queue_free()
+	for key in labels.keys():
+		var door := doors.get_node_or_null(NodePath("Door" + str(key).capitalize())) as Node2D
+		if door == null:
+			continue
+		var caption := Label.new()
+		caption.name = "Caption"
+		caption.text = str(labels[key])
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.add_theme_color_override("font_color", Palette.PARCHMENT)
+		caption.add_theme_color_override("font_outline_color", Palette.INK)
+		caption.add_theme_constant_override("outline_size", 5)
+		caption.add_theme_font_size_override("font_size", 14)
+		caption.size = Vector2(160, 20)
+		caption.z_index = 8
+		# On the floor just inside the doorway.
+		var inward := (floor_centre() - door.global_position).normalized()
+		caption.position = inward * 46.0 + Vector2(-80, -10)
+		door.add_child(caption)
+
+
+## Give a fixture the look (and footprint) of `kind` from FIXTURE_KINDS.
+func _dress_fixture(wall: Node2D, kind: String) -> void:
+	if not FIXTURE_KINDS.has(kind):
+		push_warning("RoomManager: unknown fixture kind %s" % kind)
+		return
+	var spec: Dictionary = FIXTURE_KINDS[kind]
+	wall.set_meta("kind", kind)
+	var sprite := wall.get_node_or_null("Sprite") as Sprite2D
+	if sprite and spec.has("texture"):
+		sprite.texture = load(spec["texture"])
+		sprite.offset = Vector2(0, spec["offset"])
+		sprite.modulate = spec["modulate"]
+	if sprite and spec.get("stack", false):
+		# A second tome stack on the first: a pillar, not a low wall.
+		var top := Sprite2D.new()
+		top.texture = sprite.texture
+		top.offset = sprite.offset + Vector2(2, -40)
+		top.flip_h = true
+		top.modulate = sprite.modulate.darkened(0.08)
+		wall.add_child(top)
+	var shape_node := wall.get_node_or_null("Shape") as CollisionShape2D
+	if shape_node and spec.has("size"):
+		var rect := RectangleShape2D.new()   # the scene's shape is shared: never resize it
+		rect.size = spec["size"]
+		shape_node.shape = rect
+
+
+## Put down this layout's ink pools and geysers.
+func _build_features(g: Dictionary) -> void:
+	if not is_instance_valid(features):
+		return
+	for child in features.get_children():
+		features.remove_child(child)
+		child.queue_free()
+	for p in g.get("ink_pools", []):
+		var pool := InkPuddle.room_pool(float(p[2]) if (p as Array).size() > 2 else 50.0)
+		pool.position = Vector2(p[0], p[1])
+		features.add_child(pool)
+	var vents: Array = g.get("geysers", [])
+	for i in vents.size():
+		var v := InkGeyser.new()
+		v.position = Vector2(vents[i][0], vents[i][1])
+		# Stagger the vents so a room's eruptions roll around it rather than
+		# going off all at once, and the first comes 1.5 s after entry.
+		v.phase = -1.5 - InkGeyser.PERIOD_SECONDS * float(i) / maxf(1.0, vents.size())
+		features.add_child(v)
+
+
+## Is `p` within `margin` px of a geyser's blast area?
+func _inside_geyser(p: Vector2, margin: float) -> bool:
+	if not is_instance_valid(features):
+		return false
+	for v in features.get_children():
+		if v is InkGeyser and not v.is_queued_for_deletion():
+			var d := p - (v as Node2D).global_position
+			d.y /= InkGeyser.FLATTEN
+			if d.length() <= InkGeyser.RADIUS_PX + margin:
+				return true
+	return false
 
 
 ## Make `parent` hold exactly one Marker2D per entry, named prefix+key.
@@ -353,6 +467,38 @@ func start_room(index: int, via_door: String = "") -> void:
 	room_started.emit(index)
 
 
+## Enter a room outside the run: the home base ("base") or the training hall
+## ("training"), from the layout carrying that flag ("hub" / "training").
+## No waves, nothing locked: every door is open from the start. The knight
+## stands near the door `near_door` names (a key from the layout's doors, as
+## "west"), or in the middle when it is "".
+func start_hub(kind: String, near_door: String = "") -> void:
+	room_index = 0
+	wave_index = 0
+	enemies_alive = 0
+	for child in enemies.get_children():
+		enemies.remove_child(child)
+		child.queue_free()
+	for child in objects.get_children():
+		objects.remove_child(child)
+		child.queue_free()
+	for group in ["enemy_bullet", "player_bullet"]:
+		for bullet in get_tree().get_nodes_in_group(group):
+			bullet.queue_free()
+	var index := RoomLayouts.tagged_layout("hub" if kind == "base" else kind)
+	if index >= 0:
+		load_layout(index, false)   # never "used": it is not part of the run
+	entry_point = _nearest_open_point(floor_centre() + Vector2(0, 70))
+	var door := doors.get_node_or_null(NodePath("Door" + near_door.capitalize())) as Node2D
+	if near_door != "" and door:
+		var inward := (floor_centre() - door.global_position).normalized()
+		entry_point = _nearest_open_point(door.global_position + inward * 90.0)
+	lock_and_show(false)
+	bake_navigation.call_deferred()
+	state = State.HUB
+	hub_started.emit(kind)
+
+
 ## The run is over (won or lost): no more waves, doors stay as they are.
 func stop() -> void:
 	state = State.STOPPED
@@ -364,7 +510,7 @@ func _physics_process(delta: float) -> void:
 			_wave_timer -= delta
 			if _wave_timer <= 0.0:
 				start_next_wave()
-		State.CLEARED:
+		State.CLEARED, State.HUB:
 			_check_doors()
 			_door_pulse += delta
 			_pulse_open_doors()
@@ -535,6 +681,8 @@ func place_objects() -> void:
 		var p: Vector2 = (marker as Node2D).global_position
 		if _inside_fixture(p, 8.0):
 			continue   # a tome wall already stands on this marker
+		if _inside_geyser(p, 10.0):
+			continue   # nor on a vent
 		fallback.append(p)
 		# Not under the player's feet as they walk in.
 		if p.distance_to(entry_point) >= ENTRY_CLEARANCE_PX:
@@ -599,6 +747,8 @@ func _is_open_floor(p: Vector2, margin: float) -> bool:
 			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < margin:
 				return false
 	if _inside_fixture(p, margin):
+		return false
+	if _inside_geyser(p, margin):
 		return false
 	for obj in objects.get_children():
 		if not (obj is EnvObject) or obj.is_queued_for_deletion():

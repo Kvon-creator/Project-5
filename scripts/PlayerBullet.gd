@@ -35,6 +35,9 @@ var burns: bool = false
 var chains: bool = false
 var knockback_px: float = 0.0
 var size_scale: float = 1.0
+## > 0: how long this shot lives, instead of LIFETIME_SECONDS. Spatter Ink's
+## droplets are short.
+var life_override: float = -1.0
 
 var _hit: Dictionary = {}           # enemies already struck, by instance id
 var _life: float = LIFETIME_SECONDS
@@ -58,6 +61,8 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 	# A bouncing shot has further to go.
 	_life = LIFETIME_SECONDS * (1.0 + 0.5 * bounces)
+	if life_override > 0.0:
+		_life = life_override
 
 
 func _physics_process(delta: float) -> void:
@@ -116,6 +121,11 @@ func _on_body_entered(body: Node2D) -> void:
 		return   # the ray in _physics_process handles the bounce
 	_spent = true
 	queue_free()
+
+
+## Never hit `e` (the foe a Spatter droplet burst out of).
+func ignore(e: Node) -> void:
+	_hit[e.get_instance_id()] = true
 
 
 func _strike(e: Enemy) -> void:
