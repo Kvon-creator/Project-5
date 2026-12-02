@@ -82,6 +82,10 @@ func _connect_sources() -> void:
 			gm.room.wave_started.connect(set_wave)
 			gm.room.room_started.connect(func(_i: int) -> void: set_wave(-1, 0))
 			gm.room.boss_spawned.connect(show_boss)
+			# Mechanic feedback (playtest backlog): clearing a room had no tell
+			# beyond the doors unlocking.
+			gm.room.room_cleared.connect(func(_i: int) -> void:
+					_show_banner_text("ROOM CLEARED", "", Palette.PARCHMENT))
 
 		if is_instance_valid(gm.player):
 			gm.player.hp_changed.connect(set_hp)
