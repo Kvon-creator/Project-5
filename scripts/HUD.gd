@@ -66,6 +66,7 @@ func _ready() -> void:
 	boost_bar.visible = false
 	shockwave_hint.visible = false
 	end_button.pressed.connect(_on_restart_pressed)
+	_restyle_bars()
 	_build_extras()
 	_connect_sources.call_deferred()
 
@@ -170,6 +171,8 @@ func _build_extras() -> void:
 	fill.bg_color = Palette.BLOOD_RUST
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.07, 0.05, 0.1, 0.85)
+	bg.border_color = Palette.GILT
+	bg.set_border_width_all(2)
 	boss_bar.add_theme_stylebox_override("fill", fill)
 	boss_bar.add_theme_stylebox_override("background", bg)
 	boss_box.add_child(boss_label)
@@ -474,3 +477,22 @@ func _on_restart_pressed() -> void:
 func _bar_fill(bar: ProgressBar) -> StyleBoxFlat:
 	var sb := bar.get_theme_stylebox("fill")
 	return sb as StyleBoxFlat
+
+
+## HUD backlog item: "the orange health bar and yellow graze meter look
+## generic... use antique gold borders, parchment-coloured text and dark
+## backgrounds". The dark background and parchment label text were already
+## there (HUD.tscn's font colours); the one thing missing was a border - the
+## scene's shared background stylebox had border_color set equal to its own
+## bg_color, so it was invisible. This overrides just the border, at runtime,
+## rather than hand-editing the .tscn (no Godot binary here to validate a
+## scene-file edit). Bar fill colours are untouched - they're read by
+## _bar_fill() and still carry the HP/meter logic's own colour shifts.
+func _restyle_bars() -> void:
+	var framed_bg := StyleBoxFlat.new()
+	framed_bg.bg_color = Color(0.070588, 0.054902, 0.101961, 0.85)
+	framed_bg.border_color = Palette.GILT
+	framed_bg.set_border_width_all(2)
+	framed_bg.set_corner_radius_all(2)
+	for bar in [hp_bar, meter_bar, boost_bar]:
+		bar.add_theme_stylebox_override("background", framed_bg)
