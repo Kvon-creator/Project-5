@@ -13,11 +13,11 @@ graze enemy bullets to charge a Shockwave, beat the boss in room 8.
 **Playable, every GDD mechanic in** (branch `kvon-mechanics`, 13 Nov, cut
 from `backup-game`). Open it and you can walk, aim, shoot, graze, fire the
 Shockwave, clear waves, walk through a door and reach the boss.
-K'von's two mechanics (Environmental Combat, Room-Based Combat) and Jarman's
-two (Combat Rewards, Enemy Adaptation) are implemented to the GDD. Daryl's two
-have a simple working version marked `# PREVIEW(Daryl)` in their scripts;
-those are placeholders for the owner to replace, not the final design. The
-GDD constants above them are untouched. All ten layouts are in (seven are graded, mirrored and
+All six mechanics are implemented to the GDD: K'von's two (Environmental
+Combat, Room-Based Combat), Jarman's two (Combat Rewards, Enemy Adaptation),
+and Daryl's two (Bullet Grazing, Shockwave). `# PREVIEW(Daryl)` and
+`# PREVIEW(Jarman)` still mark each owner's lines in the scripts, but they
+are labels on finished code, not placeholders. All ten layouts are in (seven are graded, mirrored and
 fixture-shaped variants of the two painted references), and the boss has
 three phases.
 
