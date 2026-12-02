@@ -105,6 +105,12 @@ func register_kill(enemy_type: String, killed_by: String,
 
 	energy_awarded.emit(energy, environmental)
 
+	# Mechanic feedback (playtest, Nov 18): a reward was invisible before this -
+	# show exactly what was just earned, at the spot it was earned.
+	if is_inside_tree():
+		var label := "+%d%s" % [energy, "  DOUBLE REWARD" if environmental else ""]
+		FloatingText.spawn(get_tree().current_scene, at, label, Palette.GRAZE_GOLD)
+
 	# PREVIEW(Jarman): "Combat Rewards adds kill energy to Daryl's Graze
 	# Meter, a second way to charge Shockwave." add_meter caps at 100.
 	var gm := GameManager.instance

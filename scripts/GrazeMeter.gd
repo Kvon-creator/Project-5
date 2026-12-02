@@ -134,6 +134,8 @@ func register_graze(bullet: Node2D) -> void:
 	add_meter(METER_GAIN_PER_GRAZE)
 	grazed.emit(bullet.global_position)
 	_spawn_graze_spark(bullet.global_position)
+	FloatingText.spawn(get_tree().current_scene, bullet.global_position,
+			"+%d GRAZE" % METER_GAIN_PER_GRAZE, Palette.GRAZE_GOLD, 13, 20.0, 0.45)
 
 
 func add_meter(amount: int) -> void:
