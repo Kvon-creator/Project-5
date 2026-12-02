@@ -6,14 +6,21 @@ shader_type canvas_item;
 
 uniform vec4 outline_color : source_color = vec4(0.094, 0.012, 0.039, 1.0);
 uniform float outline_width : hint_range(0.0, 4.0) = 1.0;
+// Enemies painted in the game's dark palette read as near-invisible against
+// the floor. A flat multiply (modulate > 1) barely helps since it can't lift
+// a near-black pixel; this is a "screen" blend instead, which lifts shadows
+// a lot while barely touching already-bright pixels.
+uniform float brightness_lift : hint_range(0.0, 1.0) = 0.28;
 
 void fragment() {
+	vec4 raw = texture(TEXTURE, UV);
+	raw.rgb = 1.0 - (1.0 - raw.rgb) * (1.0 - brightness_lift);
 	// COLOR going in is the node's modulate/self_modulate (vertex colour),
 	// not yet the pixel colour - capture it before overwriting COLOR below,
 	// or hit-flashes, the death fade and the boosted tint all stop working
 	// since the shader would always draw the raw texture regardless of tint.
 	vec4 modulate = COLOR;
-	vec4 tex = texture(TEXTURE, UV) * modulate;
+	vec4 tex = raw * modulate;
 	if (tex.a < 0.5) {
 		vec2 px = TEXTURE_PIXEL_SIZE * outline_width;
 		float neighbour_a = texture(TEXTURE, UV + vec2(px.x, 0.0)).a
