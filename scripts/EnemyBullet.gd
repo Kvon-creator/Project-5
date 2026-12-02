@@ -103,6 +103,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if body is EnvObject:
 		# GDD: cover "breaks after 5 hits from any source".
 		(body as EnvObject).take_hit("enemy")
+	ImpactFX.burst(get_tree().current_scene, global_position, Palette.ENEMY_BULLET)
 	queue_free()
 
 
@@ -132,6 +133,7 @@ func _hit_player(player: Player) -> void:
 	# PREVIEW(Jarman). Player.take_damage already handles the -25 meter
 	# penalty via its took_damage signal.
 	player.take_damage(DAMAGE)
+	ImpactFX.burst(get_tree().current_scene, global_position, Palette.ENEMY_BULLET)
 	queue_free()
 
 
